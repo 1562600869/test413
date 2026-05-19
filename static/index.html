@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科研项目管理与文献追踪系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>科研项目管理与文献追踪系统</h1>
+        <nav>
+            <button class="nav-btn active" data-tab="projects">项目管理</button>
+            <button class="nav-btn" data-tab="literature">文献管理</button>
+            <button class="nav-btn" data-tab="citations">引用网络</button>
+            <button class="nav-btn" data-tab="notes">笔记标注</button>
+            <button class="nav-btn" data-tab="experiments">实验记录</button>
+            <button class="nav-btn" data-tab="achievements">成果追踪</button>
+            <button class="nav-btn" data-tab="expenses">经费追踪</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- 项目管理 -->
+        <section id="projects" class="tab-content active">
+            <div class="toolbar">
+                <h2>科研项目管理</h2>
+                <button class="btn-primary" onclick="openProjectModal()">+ 新建项目</button>
+            </div>
+            <div id="projects-list" class="card-grid"></div>
+        </section>
+
+        <!-- 文献管理 -->
+        <section id="literature" class="tab-content">
+            <div class="toolbar">
+                <h2>文献管理</h2>
+                <div>
+                    <select id="lit-project-filter" onchange="filterLiterature()">
+                        <option value="">所有项目</option>
+                    </select>
+                    <button class="btn-primary" onclick="openLiteratureModal()">+ 录入文献</button>
+                </div>
+            </div>
+            <div id="literature-list" class="card-grid"></div>
+        </section>
+
+        <!-- 引用网络 -->
+        <section id="citations" class="tab-content">
+            <div class="toolbar">
+                <h2>文献引用网络</h2>
+                <button class="btn-primary" onclick="openCitationModal()">+ 添加引用关系</button>
+            </div>
+            <div class="citation-container">
+                <div class="citation-graph-wrapper">
+                    <canvas id="citation-canvas"></canvas>
+                </div>
+                <div class="citation-list">
+                    <h3>引用关系列表</h3>
+                    <div id="citations-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 笔记标注 -->
+        <section id="notes" class="tab-content">
+            <div class="toolbar">
+                <h2>笔记与标注</h2>
+                <div>
+                    <select id="note-literature-filter" onchange="filterNotes()">
+                        <option value="">所有文献</option>
+                    </select>
+                    <button class="btn-primary" onclick="openNoteModal()">+ 新建笔记</button>
+                </div>
+            </div>
+            <div id="notes-list" class="card-grid"></div>
+        </section>
+
+        <!-- 实验记录 -->
+        <section id="experiments" class="tab-content">
+            <div class="toolbar">
+                <h2>实验记录</h2>
+                <div>
+                    <select id="exp-project-filter" onchange="filterExperiments()">
+                        <option value="">所有项目</option>
+                    </select>
+                    <button class="btn-primary" onclick="openExperimentModal()">+ 新建实验</button>
+                </div>
+            </div>
+            <div id="experiments-list" class="card-grid"></div>
+        </section>
+
+        <!-- 成果追踪 -->
+        <section id="achievements" class="tab-content">
+            <div class="toolbar">
+                <h2>成果追踪</h2>
+                <div>
+                    <select id="ach-project-filter" onchange="filterAchievements()">
+                        <option value="">所有项目</option>
+                    </select>
+                    <button class="btn-primary" onclick="openAchievementModal()">+ 登记成果</button>
+                </div>
+            </div>
+            <div id="achievements-list" class="card-grid"></div>
+        </section>
+
+        <!-- 经费追踪 -->
+        <section id="expenses" class="tab-content">
+            <div class="toolbar">
+                <h2>经费追踪</h2>
+                <div>
+                    <select id="expense-project-filter" onchange="filterExpenses()">
+                        <option value="">所有项目</option>
+                    </select>
+                    <button class="btn-primary" onclick="openExpenseModal()">+ 添加支出</button>
+                </div>
+            </div>
+            <div id="budget-summary" class="budget-card"></div>
+            <div id="expenses-list" class="card-grid"></div>
+        </section>
+    </main>
+
+    <!-- 项目弹窗 -->
+    <div id="project-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('project-modal')">&times;</span>
+            <h3 id="project-modal-title">新建项目</h3>
+            <form id="project-form">
+                <input type="hidden" id="project-id">
+                <label>项目名称: <input type="text" id="project-name" required></label>
+                <label>负责人: <input type="text" id="project-leader" required></label>
+                <label>开始日期: <input type="date" id="project-start"></label>
+                <label>结束日期: <input type="date" id="project-end"></label>
+                <label>经费预算(分): <input type="number" id="project-budget" value="0" min="0"></label>
+                <label>研究方向: <input type="text" id="project-field"></label>
+                <label>状态: 
+                    <select id="project-status">
+                        <option value="进行中">进行中</option>
+                        <option value="已完成">已完成</option>
+                        <option value="暂停">暂停</option>
+                    </select>
+                </label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+            <div id="project-details" class="project-details" style="display:none;">
+                <h4>子任务</h4>
+                <div id="subtasks-list"></div>
+                <button class="btn-secondary" onclick="openSubtaskModal()">+ 子任务</button>
+                <h4>里程碑</h4>
+                <div id="milestones-list"></div>
+                <button class="btn-secondary" onclick="openMilestoneModal()">+ 里程碑</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 子任务弹窗 -->
+    <div id="subtask-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('subtask-modal')">&times;</span>
+            <h3>子任务</h3>
+            <form id="subtask-form">
+                <input type="hidden" id="subtask-id">
+                <label>任务名称: <input type="text" id="subtask-name" required></label>
+                <label>状态: 
+                    <select id="subtask-status">
+                        <option value="待开始">待开始</option>
+                        <option value="进行中">进行中</option>
+                        <option value="已完成">已完成</option>
+                    </select>
+                </label>
+                <label>截止日期: <input type="date" id="subtask-due"></label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 里程碑弹窗 -->
+    <div id="milestone-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('milestone-modal')">&times;</span>
+            <h3>里程碑</h3>
+            <form id="milestone-form">
+                <input type="hidden" id="milestone-id">
+                <label>名称: <input type="text" id="milestone-name" required></label>
+                <label>描述: <textarea id="milestone-desc"></textarea></label>
+                <label>目标日期: <input type="date" id="milestone-date"></label>
+                <label>已完成: <input type="checkbox" id="milestone-completed"></label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 文献弹窗 -->
+    <div id="literature-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('literature-modal')">&times;</span>
+            <h3 id="literature-modal-title">录入文献</h3>
+            <form id="literature-form">
+                <input type="hidden" id="literature-id">
+                <label>DOI: <input type="text" id="literature-doi"></label>
+                <label>标题: <input type="text" id="literature-title" required></label>
+                <label>作者: <input type="text" id="literature-authors"></label>
+                <label>期刊: <input type="text" id="literature-journal"></label>
+                <label>年份: <input type="number" id="literature-year"></label>
+                <label>关键词: <input type="text" id="literature-keywords" placeholder="逗号分隔"></label>
+                <label>摘要: <textarea id="literature-abstract"></textarea></label>
+                <label>PDF链接: <input type="url" id="literature-pdf"></label>
+                <label>关联项目: 
+                    <select id="literature-project" multiple size="5"></select>
+                </label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 引用关系弹窗 -->
+    <div id="citation-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('citation-modal')">&times;</span>
+            <h3>添加引用关系</h3>
+            <form id="citation-form">
+                <label>引用文献 (A引用B): 
+                    <select id="citing-paper" required></select>
+                </label>
+                <label>被引用文献: 
+                    <select id="cited-paper" required></select>
+                </label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 笔记弹窗 -->
+    <div id="note-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('note-modal')">&times;</span>
+            <h3 id="note-modal-title">新建笔记</h3>
+            <form id="note-form">
+                <input type="hidden" id="note-id">
+                <label>文献: 
+                    <select id="note-literature" required></select>
+                </label>
+                <label>章节: <input type="text" id="note-section" placeholder="如：2.3 实验方法"></label>
+                <label>高亮摘录: <textarea id="note-highlight" placeholder="原文摘录内容"></textarea></label>
+                <label>我的评论: <textarea id="note-comment" placeholder="我的想法和评论" required></textarea></label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 实验记录弹窗 -->
+    <div id="experiment-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('experiment-modal')">&times;</span>
+            <h3 id="experiment-modal-title">新建实验记录</h3>
+            <form id="experiment-form">
+                <input type="hidden" id="experiment-id">
+                <label>项目: 
+                    <select id="experiment-project" required></select>
+                </label>
+                <label>实验日期: <input type="date" id="experiment-date" required></label>
+                <label>实验描述: <input type="text" id="experiment-desc" required></label>
+                <label>参数设置: <textarea id="experiment-params" placeholder="实验参数，如：温度=25°C, pH=7.4"></textarea></label>
+                <label>实验结果: <textarea id="experiment-results" placeholder="实验结果和数据分析"></textarea></label>
+                <label>图片URL: <input type="url" id="experiment-image"></label>
+                <label>关联文献ID: <input type="text" id="experiment-literature" placeholder="逗号分隔，如：1,3,5"></label>
+                <label>版本: <input type="number" id="experiment-version" value="1" min="1"></label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 成果弹窗 -->
+    <div id="achievement-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('achievement-modal')">&times;</span>
+            <h3 id="achievement-modal-title">成果登记</h3>
+            <form id="achievement-form">
+                <input type="hidden" id="achievement-id">
+                <label>项目: 
+                    <select id="achievement-project" required></select>
+                </label>
+                <label>类型: 
+                    <select id="achievement-type">
+                        <option value="论文">论文</option>
+                        <option value="专利">专利</option>
+                        <option value="报告">报告</option>
+                        <option value="软件著作权">软件著作权</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </label>
+                <label>标题: <input type="text" id="achievement-title" required></label>
+                <label>作者: <input type="text" id="achievement-authors"></label>
+                <label>发表日期: <input type="date" id="achievement-date"></label>
+                <label>详细信息: <textarea id="achievement-details"></textarea></label>
+                <label>关联实验ID: <input type="text" id="achievement-experiments" placeholder="逗号分隔"></label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 经费弹窗 -->
+    <div id="expense-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('expense-modal')">&times;</span>
+            <h3 id="expense-modal-title">添加支出</h3>
+            <form id="expense-form">
+                <input type="hidden" id="expense-id">
+                <label>项目: 
+                    <select id="expense-project" required></select>
+                </label>
+                <label>类别: 
+                    <select id="expense-category">
+                        <option value="设备费">设备费</option>
+                        <option value="材料费">材料费</option>
+                        <option value="测试化验费">测试化验费</option>
+                        <option value="差旅费">差旅费</option>
+                        <option value="会议费">会议费</option>
+                        <option value="劳务费">劳务费</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </label>
+                <label>金额(分): <input type="number" id="expense-amount" required min="0"></label>
+                <label>日期: <input type="date" id="expense-date" required></label>
+                <label>审批人: <input type="text" id="expense-approver"></label>
+                <button type="submit" class="btn-primary">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
